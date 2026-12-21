@@ -8,6 +8,9 @@
 
 #include <getopt.h>
 
+/** Return value of args_parse() when help was requested. */
+#define ARGS_HELP (-3)
+
 /** Singly linked list of argument strings collected for an option. */
 typedef struct arg_list_t
 {
@@ -49,8 +52,10 @@ typedef struct
  * @param posargs_names Sentinel-terminated positional argument names, or NULL.
  * @param posargs Destination array for positional argument strings, or NULL.
  * @param posargs_min Minimum number of required positional arguments.
- * @return Number of positional arguments on success; -1 when help was requested
- *         or parsing failed (usage was printed); -2 on memory allocation failure.
+ * @return Number of positional arguments on success; -1 when parsing failed
+ *         (usage was printed to standard error); -2 on memory allocation failure;
+ *         ARGS_HELP (-3) when help was requested (usage was printed to standard
+ *         output).
  */
 int args_parse(int argc, char **argv, arg_t args[], const char *posargs_names[],
                const char *posargs[], int posargs_min);

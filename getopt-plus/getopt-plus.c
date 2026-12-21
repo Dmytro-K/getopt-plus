@@ -67,50 +67,64 @@ void args_cleanup(arg_t args[])
     }
 }
 
-void args_print_usage(const char *prog, const arg_t args[], const char *posargs_names[])
+/**
+ * Print command usage and all configured options to a stream.
+ *
+ * @param out Destination stream.
+ * @param prog Program name displayed in the usage prefix.
+ * @param args Sentinel-terminated option definitions.
+ * @param posargs_names Sentinel-terminated positional argument names, or NULL.
+ */
+static void args_fprint_usage(FILE *out, const char *prog, const arg_t args[],
+                              const char *posargs_names[])
 {
-    printf("Usage: %s [OPTIONS]", (NULL != prog) ? prog : "program");
+    fprintf(out, "Usage: %s [OPTIONS]", (NULL != prog) ? prog : "program");
     if (NULL != posargs_names)
     {
         for (size_t i = 0; NULL != posargs_names[i]; ++i)
         {
-            printf(" %s", posargs_names[i]);
+            fprintf(out, " %s", posargs_names[i]);
         }
     }
-    printf("\n");
+    fprintf(out, "\n");
 
-    printf("Options:\n");
+    fprintf(out, "Options:\n");
     for (size_t i = 0; ((NULL != args[i].c) || (NULL != args[i].opt.name)); ++i)
     {
-        printf("  ");
+        fprintf(out, "  ");
 
         if (NULL != args[i].c)
         {
-            printf("-%c", args[i].c[0]);
+            fprintf(out, "-%c", args[i].c[0]);
         }
         else
         {
-            printf("  ");
+            fprintf(out, "  ");
         }
 
         if (NULL != args[i].opt.name)
         {
-            printf("%c --%-10s", ((NULL == args[i].c) ? ' ' : ','), args[i].opt.name);
+            fprintf(out, "%c --%-10s", ((NULL == args[i].c) ? ' ' : ','), args[i].opt.name);
         }
         else
         {
-            printf("    %-10s", "");
+            fprintf(out, "    %-10s", "");
         }
 
         if (NULL != args[i].help)
         {
-            printf("\t%s", args[i].help);
+            fprintf(out, "\t%s", args[i].help);
         }
 
-        printf("\n");
+        fprintf(out, "\n");
     }
 
-    printf("  -h, --%-10s\tPrint this help\n", "help");
+    fprintf(out, "  -h, --%-10s\tPrint this help\n", "help");
+}
+
+void args_print_usage(const char *prog, const arg_t args[], const char *posargs_names[])
+{
+    args_fprint_usage(stdout, prog, args, posargs_names);
 }
 
 int args_parse(int argc, char **argv, arg_t args[], const char *posargs_names[],
@@ -278,9 +292,14 @@ int args_parse(int argc, char **argv, arg_t args[], const char *posargs_names[],
         err = true;
     }
 
-    if ((0 != help) || (false != err))
+    if (0 != help)
     {
         args_print_usage(argv[0], args, posargs_names);
+        return ARGS_HELP;
+    }
+    if (false != err)
+    {
+        args_fprint_usage(stderr, argv[0], args, posargs_names);
         return -1;
     }
 
